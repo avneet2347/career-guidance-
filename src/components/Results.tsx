@@ -1,19 +1,38 @@
 import { useState } from "react";
-import { RotateCcw, TrendingUp, IndianRupee, GraduationCap, Briefcase, Map, Sparkles, ChevronDown } from "lucide-react";
+import { RotateCcw, TrendingUp, IndianRupee, GraduationCap, Briefcase, Map, Sparkles, ChevronDown, Download, FolderOpen } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { Profile, CareerMatch } from "@/lib/careerEngine";
 import { recommendCareers, motivationalMessage } from "@/lib/careerEngine";
+import { generateCareerPDF } from "@/lib/generatePDF";
+import { CareerChat } from "@/components/CareerChat";
 
 interface ResultsProps {
   profile: Profile;
+  assessmentId: string | null;
   onRestart: () => void;
 }
 
-export const Results = ({ profile, onRestart }: ResultsProps) => {
+export const Results = ({ profile, assessmentId, onRestart }: ResultsProps) => {
   const matches = recommendCareers(profile);
   const message = motivationalMessage(profile);
   const [expanded, setExpanded] = useState<string>(matches[0]?.title ?? "");
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      generateCareerPDF(profile, matches, message);
+      toast.success("PDF downloaded!");
+    } catch (e) {
+      console.error(e);
+      toast.error("PDF generation failed");
+    } finally {
+      setTimeout(() => setDownloading(false), 800);
+    }
+  };
 
   return (
     <section className="min-h-screen bg-gradient-soft py-12 md:py-20">
@@ -28,10 +47,22 @@ export const Results = ({ profile, onRestart }: ResultsProps) => {
               {profile.name}'s Path Forward
             </h1>
           </div>
-          <Button variant="outline" onClick={onRestart} className="rounded-full">
-            <RotateCcw className="mr-2 h-4 w-4" />
-            Start over
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={handleDownload} disabled={downloading} className="rounded-full bg-accent text-accent-foreground hover:bg-accent/90">
+              <Download className="mr-2 h-4 w-4" />
+              {downloading ? "Generating..." : "Download PDF"}
+            </Button>
+            <Link to="/history">
+              <Button variant="outline" className="rounded-full">
+                <FolderOpen className="mr-2 h-4 w-4" />
+                My reports
+              </Button>
+            </Link>
+            <Button variant="ghost" onClick={onRestart} className="rounded-full">
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Start over
+            </Button>
+          </div>
         </div>
 
         {/* Motivational card */}
@@ -48,6 +79,9 @@ export const Results = ({ profile, onRestart }: ResultsProps) => {
             <Badge>{profile.marks}% marks</Badge>
             <Badge>Confusion {profile.confusion}/10</Badge>
             {profile.interests.slice(0, 3).map((i) => <Badge key={i}>{i}</Badge>)}
+          </div>
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent/20 px-4 py-2 text-xs font-medium text-accent">
+            💬 Tap the chat button to talk with our AI counsellor about your results
           </div>
         </div>
 
@@ -79,6 +113,9 @@ export const Results = ({ profile, onRestart }: ResultsProps) => {
           </Button>
         </div>
       </div>
+
+      {/* Floating AI chat */}
+      <CareerChat profile={profile} topMatch={matches[0]} assessmentId={assessmentId} />
     </section>
   );
 };
@@ -135,7 +172,6 @@ const CareerCard = ({ career, rank, expanded, onToggle }: CareerCardProps) => {
       {expanded && (
         <div className="border-t border-border bg-gradient-soft p-6 md:p-8 animate-fade-in">
           <div className="grid gap-8 md:grid-cols-2">
-            {/* Courses */}
             <div>
               <div className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-accent">
                 <GraduationCap className="h-4 w-4" /> Courses to take
@@ -151,7 +187,6 @@ const CareerCard = ({ career, rank, expanded, onToggle }: CareerCardProps) => {
               </div>
             </div>
 
-            {/* Roadmap */}
             <div>
               <div className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-accent">
                 <Map className="h-4 w-4" /> Step-by-step roadmap

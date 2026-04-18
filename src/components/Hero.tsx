@@ -1,5 +1,7 @@
-import { ArrowRight, Compass, Sparkles, GraduationCap, Briefcase } from "lucide-react";
+import { ArrowRight, Compass, Sparkles, GraduationCap, Briefcase, FileText } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import heroImg from "@/assets/hero-career.jpg";
 
 interface HeroProps {
@@ -7,6 +9,7 @@ interface HeroProps {
 }
 
 export const Hero = ({ onStart }: HeroProps) => {
+  const { user, signOut } = useAuth();
   return (
     <section className="relative overflow-hidden bg-gradient-soft">
       {/* Top nav */}
@@ -20,11 +23,18 @@ export const Hero = ({ onStart }: HeroProps) => {
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex">
           <a href="#how" className="hover:text-primary transition-colors">How it works</a>
           <a href="#careers" className="hover:text-primary transition-colors">Careers</a>
-          <a href="#why" className="hover:text-primary transition-colors">Why us</a>
+          {user && <Link to="/history" className="hover:text-primary transition-colors">My reports</Link>}
         </nav>
-        <Button onClick={onStart} variant="default" className="rounded-full">
-          Start free
-        </Button>
+        <div className="flex items-center gap-2">
+          {user ? (
+            <Button onClick={() => signOut()} variant="ghost" className="rounded-full">Sign out</Button>
+          ) : (
+            <Link to="/auth"><Button variant="ghost" className="rounded-full">Sign in</Button></Link>
+          )}
+          <Button onClick={onStart} variant="default" className="rounded-full">
+            {user ? "Start" : "Start free"}
+          </Button>
+        </div>
       </header>
 
       <div className="container grid items-center gap-12 pb-24 pt-12 md:grid-cols-2 md:pt-20">
